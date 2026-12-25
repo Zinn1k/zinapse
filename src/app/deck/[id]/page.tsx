@@ -4,6 +4,7 @@ import React, { useState, useEffect, use, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Layers,
@@ -108,6 +109,7 @@ export default function DeckOverviewPage({
   const resolvedParams = use(params);
   const deckId = resolvedParams.id;
   const router = useRouter();
+  const shouldReduceMotion = Boolean(useReducedMotion());
 
   const [searchQuery, setSearchQuery] = useState("");
   const [copiedShareCode, setCopiedShareCode] = useState(false);
@@ -317,40 +319,50 @@ export default function DeckOverviewPage({
           </h2>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {STUDY_MODES.map(({ key, title, description, icon: Icon, accent, cta, badge }) => {
+            {STUDY_MODES.map(({ key, title, description, icon: Icon, accent, cta, badge }, idx) => {
               const colors = ACCENTS[accent];
               return (
-                <Link
+                <motion.div
                   key={key}
-                  href={`/deck/${deck.id}/${key}`}
-                  className={`card-lift group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${colors.border}`}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 320, damping: 26, delay: idx * 0.045 }
+                  }
                 >
-                  <div className="space-y-3">
-                    <span
-                      className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${colors.tile} transition-transform duration-300 group-hover:scale-110`}
-                    >
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-1.5 text-base font-bold text-ink">
-                        {title}
-                        {badge && (
-                          <Badge variant="brand" className="px-1.5 py-0 text-[9px]">
-                            {badge}
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`mt-4 flex items-center justify-between border-t border-line pt-3 text-xs font-semibold ${colors.text}`}
+                  <Link
+                    href={`/deck/${deck.id}/${key}`}
+                    className={`card-lift surface-elevated group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl p-5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring ${colors.border}`}
                   >
-                    <span>{cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
-                </Link>
+                    <div className="space-y-3">
+                      <span
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl ${colors.tile} transition-transform duration-300 group-hover:scale-110`}
+                      >
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <div className="flex items-center gap-1.5 text-base font-bold text-ink">
+                          {title}
+                          {badge && (
+                            <Badge variant="brand" className="px-1.5 py-0 text-[9px]">
+                              {badge}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-relaxed text-ink-muted">{description}</p>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`mt-4 flex items-center justify-between border-t border-line pt-3 text-xs font-semibold ${colors.text}`}
+                    >
+                      <span>{cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                </motion.div>
               );
             })}
           </div>
@@ -358,7 +370,7 @@ export default function DeckOverviewPage({
 
         {/* FSRS progress */}
         {stats && (
-          <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+          <section className="surface-elevated rounded-3xl p-5 sm:p-6">
             <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
               <div>
                 <h3 className="flex items-center gap-2 text-sm font-bold text-ink">

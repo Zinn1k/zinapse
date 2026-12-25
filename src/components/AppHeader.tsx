@@ -132,6 +132,9 @@ export function AppHeader({
               <span className="hidden rounded-full border border-brand/25 bg-brand/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand sm:inline">
                 FSRS
               </span>
+              <span className="rounded-full border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
+                v1.2
+              </span>
             </span>
             <span className="hidden text-xs text-ink-muted sm:block">
               Local-first карточки · AI
@@ -221,7 +224,7 @@ export function AppHeader({
             onClick={toggleTheme}
             aria-label={resolved === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
             title={resolved === "dark" ? "Светлая тема" : "Тёмная тема"}
-            className="rounded-xl p-2 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            className="rounded-xl p-2 text-ink-muted transition-all hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             {!themeReady ? (
               <span className="block h-4 w-4" />
@@ -236,7 +239,7 @@ export function AppHeader({
             onClick={onOpenSettings}
             aria-label="Настройки"
             title="Настройки и параметры FSRS"
-            className="rounded-xl p-2 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+            className="rounded-xl p-2 text-ink-muted transition-all hover:bg-surface-2 hover:text-ink active:scale-95"
           >
             <Settings className="h-4 w-4" />
           </button>

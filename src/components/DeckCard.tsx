@@ -86,7 +86,7 @@ export function DeckCard({ deck, userId, onSelect }: DeckCardProps) {
         }
       }}
       aria-label={`Открыть колоду ${deck.title}`}
-      className="card-lift group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-line bg-surface p-5 text-left shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="card-lift surface-elevated group relative flex cursor-pointer flex-col overflow-hidden rounded-3xl p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {/* Colour aura */}
       <div
@@ -117,7 +117,7 @@ export function DeckCard({ deck, userId, onSelect }: DeckCardProps) {
           )}
         </div>
 
-        <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100">
+        <div className="flex items-center gap-0.5 opacity-70 transition-opacity duration-200 focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100">
           <Link
             href={`/deck/${deck.id}/edit`}
             onClick={(e) => e.stopPropagation()}

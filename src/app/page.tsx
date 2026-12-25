@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useLiveQuery } from "dexie-react-hooks";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Plus,
   Sparkles,
@@ -34,7 +35,15 @@ function startOfToday(): number {
   return date.getTime();
 }
 
-function DayRing({ value, total }: { value: number; total: number }) {
+function DayRing({
+  value,
+  total,
+  reduceMotion,
+}: {
+  value: number;
+  total: number;
+  reduceMotion: boolean;
+}) {
   const percent = total > 0 ? Math.min(100, Math.round((value / total) * 100)) : 0;
   const radius = 38;
   const circumference = 2 * Math.PI * radius;
@@ -44,7 +53,7 @@ function DayRing({ value, total }: { value: number; total: number }) {
     <div className="relative h-28 w-28 shrink-0">
       <svg viewBox="0 0 88 88" className="h-28 w-28 -rotate-90">
         <circle cx="44" cy="44" r={radius} fill="none" strokeWidth="7" stroke="rgba(255,255,255,0.16)" />
-        <circle
+        <motion.circle
           cx="44"
           cy="44"
           r={radius}
@@ -53,8 +62,13 @@ function DayRing({ value, total }: { value: number; total: number }) {
           strokeLinecap="round"
           stroke="url(#dayRingGradient)"
           strokeDasharray={circumference}
-          strokeDashoffset={offset}
-          className="transition-all duration-700"
+          initial={reduceMotion ? { strokeDashoffset: offset } : { strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 90, damping: 18, mass: 0.9 }
+          }
         />
         <defs>
           <linearGradient id="dayRingGradient" x1="0" y1="0" x2="1" y2="1">
@@ -64,7 +78,7 @@ function DayRing({ value, total }: { value: number; total: number }) {
         </defs>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-extrabold leading-none text-white">{percent}%</span>
+        <span className="text-2xl font-extrabold leading-none text-white tabular-nums">{percent}%</span>
         <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-indigo-100/80">
           дня
         </span>
@@ -75,6 +89,7 @@ function DayRing({ value, total }: { value: number; total: number }) {
 
 export default function Home() {
   const router = useRouter();
+  const shouldReduceMotion = Boolean(useReducedMotion());
   const [currentUserId, setCurrentUserId] = useState<string>(GUEST_USER_ID);
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -246,9 +261,9 @@ export default function Home() {
                 </div>
 
                 {/* Daily progress card */}
-                <div className="relative rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-xl">
+                <div className="relative rounded-3xl border border-white/20 bg-white/12 p-5 shadow-inner shadow-white/10 backdrop-blur-xl">
                   <div className="flex items-center justify-between gap-4">
-                    <DayRing value={reviewed} total={dayTotal} />
+                    <DayRing value={reviewed} total={dayTotal} reduceMotion={shouldReduceMotion} />
                     <div className="min-w-0 flex-1 space-y-2">
                       <p className="text-xs font-semibold uppercase tracking-wider text-indigo-100/70">
                         Прогресс дня
@@ -289,10 +304,17 @@ export default function Home() {
 
             {/* Stats */}
             <section aria-label="Статистика библиотеки" className="grid gap-3 sm:grid-cols-3">
-              {stats.map(({ label, value, hint, icon: Icon, tint }) => (
-                <div
+              {stats.map(({ label, value, hint, icon: Icon, tint }, idx) => (
+                <motion.div
                   key={label}
-                  className="relative overflow-hidden rounded-2xl border border-line bg-surface p-4 shadow-sm"
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 320, damping: 28, delay: idx * 0.05 }
+                  }
+                  className="surface-elevated relative overflow-hidden rounded-2xl p-4"
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${tint} opacity-60`} aria-hidden />
                   <div className="relative flex items-start justify-between">
@@ -305,7 +327,7 @@ export default function Home() {
                       <Icon className="h-4 w-4" />
                     </span>
                   </div>
-                </div>
+                </motion.div>
               ))}
             </section>
 
@@ -337,12 +359,23 @@ export default function Home() {
                   <button
                     onClick={() => setSelectedTag(null)}
                     aria-pressed={selectedTag === null}
-                    className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`relative z-10 shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                       selectedTag === null
-                        ? "bg-brand text-white shadow-sm shadow-brand/30"
+                        ? "text-white"
                         : "border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
                     }`}
                   >
+                    {selectedTag === null && (
+                      <motion.span
+                        layoutId="activeTagFilter"
+                        transition={
+                          shouldReduceMotion
+                            ? { duration: 0 }
+                            : { type: "spring", stiffness: 420, damping: 32 }
+                        }
+                        className="absolute inset-0 -z-10 rounded-full bg-brand shadow-sm shadow-brand/30"
+                      />
+                    )}
                     Все
                   </button>
                   {allTags.map((tag) => (
@@ -350,12 +383,23 @@ export default function Home() {
                       key={tag}
                       onClick={() => setSelectedTag(tag === selectedTag ? null : tag)}
                       aria-pressed={selectedTag === tag}
-                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                      className={`relative z-10 shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                         selectedTag === tag
-                          ? "bg-brand text-white shadow-sm shadow-brand/30"
+                          ? "text-white"
                           : "border border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink"
                       }`}
                     >
+                      {selectedTag === tag && (
+                        <motion.span
+                          layoutId="activeTagFilter"
+                          transition={
+                            shouldReduceMotion
+                              ? { duration: 0 }
+                              : { type: "spring", stiffness: 420, damping: 32 }
+                          }
+                          className="absolute inset-0 -z-10 rounded-full bg-brand shadow-sm shadow-brand/30"
+                        />
+                      )}
                       #{tag}
                     </button>
                   ))}
@@ -428,13 +472,28 @@ export default function Home() {
                 />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:gap-6">
-                  {filteredDecks.map((deck) => (
-                    <DeckCard
+                  {filteredDecks.map((deck, idx) => (
+                    <motion.div
                       key={deck.id}
-                      deck={deck}
-                      userId={currentUserId}
-                      onSelect={(id) => router.push(`/deck/${id}`)}
-                    />
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : {
+                              type: "spring",
+                              stiffness: 300,
+                              damping: 26,
+                              delay: Math.min(idx * 0.04, 0.24),
+                            }
+                      }
+                    >
+                      <DeckCard
+                        deck={deck}
+                        userId={currentUserId}
+                        onSelect={(id) => router.push(`/deck/${id}`)}
+                      />
+                    </motion.div>
                   ))}
                 </div>
               )}
