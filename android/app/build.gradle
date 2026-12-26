@@ -1,5 +1,32 @@
 apply plugin: 'com.android.application'
 
+def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")
+def isCiBuild = ciRunNumber != null && !ciRunNumber.trim().isEmpty()
+
+def packageJsonFile = file('../../package.json')
+def appSemanticVersion = '1.2.1'
+if (packageJsonFile.exists()) {
+    appSemanticVersion = new groovy.json.JsonSlurper().parseText(packageJsonFile.text).version ?: appSemanticVersion
+}
+
+def localGitCommitCount = 3
+if (!isCiBuild) {
+    try {
+        localGitCommitCount = Math.max(3, Integer.parseInt(providers.exec {
+            commandLine 'git', 'rev-list', '--count', 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()))
+    } catch (Exception ignored) {
+        localGitCommitCount = 3
+    }
+}
+
+def overrideVersionCode = System.getenv("ZINAPSE_VERSION_CODE")
+def hasOverrideVersionCode = overrideVersionCode != null && !overrideVersionCode.trim().isEmpty()
+def appVersionCode = hasOverrideVersionCode
+        ? Integer.parseInt(overrideVersionCode.trim())
+        : (isCiBuild ? Math.max(3, Integer.parseInt(ciRunNumber.trim()) + 10) : localGitCommitCount)
+
 android {
     namespace = "com.zinapse.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +34,8 @@ android {
         applicationId "com.zinapse.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "1.1.0"
+        versionCode appVersionCode
+        versionName appSemanticVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

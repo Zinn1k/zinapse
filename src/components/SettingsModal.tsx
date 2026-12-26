@@ -25,7 +25,13 @@ import {
 } from "@/lib/db";
 import { getAvailableVoices, speakText } from "@/lib/speech";
 import { isFirebaseConfigured } from "@/lib/firebase";
-import { checkForAppUpdates, APP_CURRENT_VERSION } from "@/lib/updater";
+import {
+  checkForAppUpdates,
+  getCurrentAppVersion,
+  notifyUpdateAvailable,
+  APP_CURRENT_VERSION,
+  type CurrentAppVersion,
+} from "@/lib/updater";
 import { useTheme } from "@/components/ThemeProvider";
 import type { ThemePreference } from "@/lib/theme";
 
@@ -47,9 +53,16 @@ export function SettingsModal({ isOpen, onClose, userId }: SettingsModalProps) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [updateStatus, setUpdateStatus] = useState<string | null>(null);
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [installedVersion, setInstalledVersion] = useState<CurrentAppVersion>({
+    versionName: APP_CURRENT_VERSION,
+    versionCode: 0,
+    isNative: false,
+  });
 
   useEffect(() => {
     if (!isOpen) return;
+
+    void getCurrentAppVersion().then((v) => setInstalledVersion(v));
 
     // Load voices
     getAvailableVoices().then((v) => setVoices(v));
@@ -158,14 +171,20 @@ export function SettingsModal({ isOpen, onClose, userId }: SettingsModalProps) {
     setIsCheckingUpdate(true);
     setUpdateStatus("Проверка обновлений...");
     try {
-      const info = await checkForAppUpdates();
+      const info = await checkForAppUpdates({ maxAgeMs: 0, includeWeb: true });
       if (info && info.hasUpdate) {
-        setUpdateStatus(`Доступна новая версия v${info.latestVersion}! Скачивание начнётся при клике.`);
-        if (confirm(`Найдена новая версия v${info.latestVersion}!\n\nОткрыть страницу релиза и скачать APK?`)) {
-          window.open(info.downloadUrl, "_blank");
-        }
+        setUpdateStatus(
+          `Доступна новая версия v${info.latestVersion}! Открыта плашка обновления.`
+        );
+        notifyUpdateAvailable(info);
       } else {
-        setUpdateStatus(`У вас установлена актуальная версия Zinapse (v${APP_CURRENT_VERSION}).`);
+        const buildSuffix =
+          installedVersion.isNative && installedVersion.versionCode > 0
+            ? ` (build ${installedVersion.versionCode})`
+            : "";
+        setUpdateStatus(
+          `У вас установлена актуальная версия Zinapse v${installedVersion.versionName}${buildSuffix}.`
+        );
       }
     } catch {
       setUpdateStatus("Не удалось проверить обновления. Проверьте интернет-соединение.");
@@ -432,7 +451,15 @@ export function SettingsModal({ isOpen, onClose, userId }: SettingsModalProps) {
                   Версия приложения
                 </span>
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Zinapse v{APP_CURRENT_VERSION} (Android / Web)
+                  Zinapse v{installedVersion.versionName} (
+                  {installedVersion.isNative
+                    ? `Android${
+                        installedVersion.versionCode > 0
+                          ? ` · build ${installedVersion.versionCode}`
+                          : ""
+                      }`
+                    : "Web"}
+                  )
                 </span>
               </div>
               <button

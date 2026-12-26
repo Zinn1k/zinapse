@@ -61,6 +61,7 @@ jobs:
       - name: Build Android APK with Gradle
         env:
           BUILD_TYPE: ${{ inputs.build_type || (startsWith(github.ref, 'refs/tags/v') && 'release' || 'debug') }}
+          ZINAPSE_VERSION_CODE: ${{ github.run_number + 10 }}
         run: |
           cd android
           chmod +x ./gradlew
@@ -68,22 +69,30 @@ jobs:
           mkdir -p ../output_apk
           
           if [ "$BUILD_TYPE" = "release" ]; then
-            echo "Building Release and Debug APKs..."
+            echo "Building Release and Debug APKs (versionCode=$ZINAPSE_VERSION_CODE)..."
             ./gradlew assembleRelease assembleDebug --no-daemon --stacktrace
             cd ..
             find android/app/build/outputs/apk/release -name "*.apk" -exec cp {} output_apk/zinapse-release-unsigned.apk \; || true
             find android/app/build/outputs/apk/debug -name "*.apk" -exec cp {} output_apk/zinapse-debug.apk \; || true
             cp output_apk/zinapse-debug.apk ./zinapse-debug.apk || true
           else
-            echo "Building Debug APK..."
+            echo "Building Debug APK (versionCode=$ZINAPSE_VERSION_CODE)..."
             ./gradlew assembleDebug --no-daemon --stacktrace
             cd ..
             find android/app/build/outputs/apk/debug -name "*.apk" -exec cp {} output_apk/zinapse-debug.apk \; || true
             cp output_apk/zinapse-debug.apk ./zinapse-debug.apk || true
           fi
           
+          echo "Computing SHA-256 checksum..."
+          APK_SHA256=$(sha256sum zinapse-debug.apk | awk '{print $1}')
+          echo "$APK_SHA256  zinapse-debug.apk" > zinapse-debug.apk.sha256
+          echo "$APK_SHA256  zinapse-debug.apk" > output_apk/zinapse-debug.apk.sha256
+          echo "APK_SHA256=$APK_SHA256" >> "$GITHUB_ENV"
+          echo "APK_VERSION_CODE=$ZINAPSE_VERSION_CODE" >> "$GITHUB_ENV"
+          
           echo "Generated APK files in output_apk/:"
           ls -lh output_apk/ || true
+          cat zinapse-debug.apk.sha256 || true
 
       - name: Upload APK as Workflow Artifact
         uses: actions/upload-artifact@v4
@@ -91,7 +100,9 @@ jobs:
           name: zinapse-android-apk
           path: |
             zinapse-debug.apk
+            zinapse-debug.apk.sha256
             output_apk/*.apk
+            output_apk/*.sha256
             android/app/build/outputs/apk/**/*.apk
           retention-days: 14
 
@@ -101,8 +112,16 @@ jobs:
         with:
           files: |
             zinapse-debug.apk
+            zinapse-debug.apk.sha256
             output_apk/*.apk
           name: Zinapse ${{ github.ref_name }}
+          body: |
+            versionCode: ${{ env.APK_VERSION_CODE }}
+            SHA-256: ${{ env.APK_SHA256 }}
+
+            - Встроенное нативное OTA-обновление внутри приложения (как в fozzi-cycle)
+            - Проверка SHA-256 и versionCode перед установкой
+            - Прогресс загрузки и автозапуск системного установщика Android
           generate_release_notes: true
           draft: false
           prerelease: false
